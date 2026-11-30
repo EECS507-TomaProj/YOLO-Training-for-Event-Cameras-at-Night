@@ -1,4 +1,9 @@
 # YOLO Data Training
+## TODO
+- Histograms
+- Train/get pre-trained Prophesee Event datasets/models
+- Test against test data from Google Drive
+
 ## DISCLAIMER
 
 Some usage of AI (mainly Gemini) was used here as I am still understanding how to train data properly. If any issues arise in my methods, please feel free to correct me.
@@ -72,7 +77,7 @@ yolo_jpg_dataset/
 
 This is abstracted by ```prepare_jpg_dataset.py```, which will ask which folder to convert to YOLO-ready form. By default (if not specified) it pull from ```original_data```. Just run:
 ```
-    python python_scripts/prepare_jpg_dataset.py [-h] [--data-root DATA_ROOT] [--dates DATES [DATES ...]] [--out-dir OUT_DIR]
+python python_scripts/prepare_jpg_dataset.py [-h] [--data-root DATA_ROOT] [--dates DATES [DATES ...]] [--out-dir OUT_DIR]
 ```
 No argument flags entered will just have the program ask you for the directories instead. Change ```python``` to ```python3``` on Linux/MacOS if necessary.
 
