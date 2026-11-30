@@ -1,6 +1,6 @@
 # YOLO Data Training
 ## TODO
-- Histograms
+- Histograms for event data streams
 - Train/get pre-trained Prophesee Event datasets/models
 - Test against test data from Google Drive
 
