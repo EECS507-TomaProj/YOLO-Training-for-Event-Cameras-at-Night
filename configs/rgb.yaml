@@ -1,0 +1,6 @@
+path: .
+train: configs/rgb_val.txt
+val: configs/rgb_val.txt
+nc: 1
+names:
+  0: person

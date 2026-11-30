@@ -1,0 +1,27 @@
+# Virtual environment & Python cache
+label_venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ignore all contents inside datasets/, original_data/, and runs/
+datasets/**
+original_data/**
+runs/**
+
+# Re-allow directories and .gitkeep files so folder structure stays tracked
+!datasets/
+!datasets/**/
+!datasets/**/.gitkeep
+
+!original_data/
+!original_data/**/
+!original_data/**/.gitkeep
+
+!runs/
+!runs/detect/
+!runs/detect/.gitkeep
+
+# Optional: ignore large model checkpoints (.pt) while keeping the models/ folder
+models/*.pt
+!models/.gitkeep

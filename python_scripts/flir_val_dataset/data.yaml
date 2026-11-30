@@ -1,0 +1,6 @@
+path: C:\Users\ye\Documents\um_temp\datalabel2\python_scripts\flir_val_dataset
+train: images/val
+val: images/val
+nc: 1
+names:
+  0: person

@@ -1,0 +1,13 @@
+path: C:/Users/ye/Documents/um_temp/datalabel2/datasets
+
+train:
+  - yolo_jpg_dataset/images/train
+  - flir_train_dataset/images/train
+  # - prophesee_hf_event/images/train
+
+# Keep validation strictly on YOUR cameras so mAP measures real-world performance
+val: yolo_jpg_dataset/images/val
+
+nc: 1
+names:
+  0: person

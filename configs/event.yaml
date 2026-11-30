@@ -1,0 +1,6 @@
+path: .
+train: configs/event_val.txt
+val: configs/event_val.txt
+nc: 1
+names:
+  0: person

@@ -1,0 +1,6 @@
+path: .
+train: configs/thermal_val.txt
+val: configs/thermal_val.txt
+nc: 1
+names:
+  0: person
