@@ -4,9 +4,11 @@
 - Train/get pre-trained Prophesee Event datasets/models
 - Test against test data from Google Drive
 
-## DISCLAIMER
+## AI Disclosure
 
-Some usage of AI (mainly Gemini) was used here as I am still understanding how to train data properly. If any issues arise in my methods, please feel free to correct me.
+Evan: Some usage of AI (mainly Gemini) was used here as I am still understanding how to train data properly. If any issues arise in my methods, please feel free to correct me.
+
+James: Used Codex.
 
 ## Preface
 
@@ -86,13 +88,13 @@ The resulting directory structure is saved in ```datasets/yolo_jpg_dataset``` by
 The script also creates per-modality YAML files & validation file pointers. They are stored within ```configs```.
 
 ### FLIR
-A FLIR pre-trained dataset is used that can be added into the results. Evidently, like the personal dataset, the Github has no files but has the directory listed in ```datasets/flir_val_dataset``` for you to download with the provided scripts.
+A FLIR pre-trained dataset is used that can be added into the results. Evidently, like the personal dataset, the Github has no files but has the directory listed in ```datasets/flir_adas_v2``` for you to download with the provided scripts.
 
 The dataset for this example is provided by ```samdazel/teledyne-flir-adas-thermal-dataset-v2```. More info on it can be found [here](https://www.kaggle.com/datasets/samdazel/teledyne-flir-adas-thermal-dataset-v2).
 
 To add the dataset, just run the following python script:
 ```
-python python_scripts/setup_flir_val.py
+python python_scripts/setup_flir_adas.py
 ```
 
 ### Event
@@ -108,7 +110,7 @@ Since FLIR and Event are pre-trained data, this section will focus on training d
 
 The model utilized is YOLOv26s. There is good documentation on how the command and their flags work, but for the sake of simplicity, the commands I use will have accompanying explanations.
 
-To train the organized dataset, run the following:
+To train the organized dataset, run either the script `scripts/train_yolo26.py` or the command:
 ```
 yolo detect train data=datasets/yolo_jpg_dataset/data.yaml model=models/yolo26s.pt epochs=100 imgsz=640 batch=0.80 device=0 workers=0 cache=ram project=runs/detect name=v2-train exist_ok=True
 ```
