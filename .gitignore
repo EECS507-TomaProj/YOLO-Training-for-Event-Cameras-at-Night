@@ -3,11 +3,13 @@ label_venv/
 __pycache__/
 *.py[cod]
 *$py.class
+*.gitkeep
 
 # Ignore all contents inside datasets/, original_data/, and runs/
 datasets/**
 original_data/**
 runs/**
+tomaproj_labeled/
 
 # Re-allow directories and .gitkeep files so folder structure stays tracked
 !datasets/

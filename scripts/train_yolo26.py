@@ -1,21 +1,23 @@
 from pathlib import Path
 from ultralytics import YOLO
+from datetime import datetime
+timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATASET = "datasets/flir_adas/data.yaml"
+
 
 def main():
     model = YOLO("models/yolo26s.pt")
     model.train(
         data=PROJECT_ROOT / DATASET,
-        epochs=100,
+        epochs=10,
         imgsz=640,
         batch=0.80,
         device=0,
-        workers=0,
+        workers=8,
         cache="ram",
-        project="runs/detect",
-        name="v2-train",
+        name="train_yolo26_"+timestamp,
         exist_ok=True,
     )
 
