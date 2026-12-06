@@ -1,6 +1,7 @@
-path: "C:/Users/jzpan/Coding/eecs507/YOLO-Training-for-Event-Cameras-at-Night/datasets/yolo_jpg_dataset"
-train: "C:/Users/jzpan/Coding/eecs507/YOLO-Training-for-Event-Cameras-at-Night/configs/rgb_train.txt"
-val: "C:/Users/jzpan/Coding/eecs507/YOLO-Training-for-Event-Cameras-at-Night/configs/rgb_val.txt"
+path: "C:/Users/ye/Documents/um_temp/507_proj/datasets/yolo_jpg_dataset"
+train: "C:/Users/ye/Documents/um_temp/507_proj/configs/rgb_train.txt"
+val: "C:/Users/ye/Documents/um_temp/507_proj/configs/rgb_val.txt"
+test: "rgb_test.txt"
 nc: 1
 names:
   0: person

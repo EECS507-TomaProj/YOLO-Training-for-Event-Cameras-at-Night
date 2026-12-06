@@ -1,13 +1,15 @@
 """Collect a YOLO run's graph images into a single multi-page PDF."""
 
 import argparse
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RUN_DIR = PROJECT_ROOT / "runs" / "detect" / "v2-train"
+RUNS_DETECT_DIR = PROJECT_ROOT / "runs" / "detect"
+DEFAULT_RUN_DIR = RUNS_DETECT_DIR / "v2-train"
 PAGE_SIZE = (1650, 1275)  # landscape letter at 150 DPI
 PLOT_PATTERNS = (
     "results.png",
@@ -19,13 +21,52 @@ PLOT_PATTERNS = (
 )
 
 
+def parse_clean_path(raw: str) -> Path:
+    cleaned = raw.strip().removeprefix("& ").strip().strip('"').strip("'")
+    if os.name != "nt":
+        cleaned = cleaned.replace("\\ ", " ")
+    return Path(os.path.expandvars(cleaned)).expanduser()
+
+
 def resolve_input(path: Path) -> Path:
     path = path.expanduser()
     if path.is_absolute():
         return path.resolve()
     from_cwd = (Path.cwd() / path).resolve()
     from_project = (PROJECT_ROOT / path).resolve()
-    return from_cwd if from_cwd.exists() else from_project
+    from_runs = (RUNS_DETECT_DIR / path).resolve()
+    if from_cwd.exists():
+        return from_cwd
+    if from_project.exists():
+        return from_project
+    if from_runs.exists():
+        return from_runs
+    return from_project
+
+
+def prompt_for_run_dir() -> Path:
+    available = (
+        sorted([d for d in RUNS_DETECT_DIR.iterdir() if d.is_dir()])
+        if RUNS_DETECT_DIR.is_dir()
+        else []
+    )
+    if available:
+        print(f"\nAvailable runs in {RUNS_DETECT_DIR}:")
+        for idx, folder in enumerate(available, 1):
+            default_tag = " (default)" if folder.resolve() == DEFAULT_RUN_DIR.resolve() else ""
+            print(f"  [{idx}] {folder.name}{default_tag}")
+
+    raw = input(
+        f"\nEnter run number, folder name, or path (press Enter for default [{DEFAULT_RUN_DIR.name}]): "
+    ).strip()
+
+    if not raw:
+        return DEFAULT_RUN_DIR
+
+    if raw.isdigit() and 1 <= int(raw) <= len(available):
+        return available[int(raw) - 1]
+
+    return resolve_input(parse_clean_path(raw))
 
 
 def find_plots(run_dir: Path) -> list[Path]:
@@ -101,8 +142,8 @@ def main() -> None:
         "run_dir",
         nargs="?",
         type=Path,
-        default=DEFAULT_RUN_DIR,
-        help=f"YOLO run directory (default: {DEFAULT_RUN_DIR})",
+        default=None,
+        help=f"YOLO run directory or name (prompts interactively if omitted; default: {DEFAULT_RUN_DIR})",
     )
     parser.add_argument(
         "-o", "--output", type=Path,
@@ -110,7 +151,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    run_dir = resolve_input(args.run_dir)
+    run_dir = resolve_input(args.run_dir) if args.run_dir is not None else prompt_for_run_dir()
     output = package_run_plots(run_dir, args.output)
     print(f"Packaged plots into {output}")
 

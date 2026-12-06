@@ -11,7 +11,7 @@ def main():
     model = YOLO("models/yolo26s.pt")
     model.train(
         data=PROJECT_ROOT / DATASET,
-        epochs=100,
+        patience=100,
         imgsz=640,
         batch=0.80,
         device=0,
