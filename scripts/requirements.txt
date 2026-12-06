@@ -10,3 +10,5 @@ tifffile
 kagglehub
 tonic
 huggingface_hub
+hdf5plugin
+h5py
