@@ -8,6 +8,7 @@ this script's directory).
 import re
 import shutil
 from pathlib import Path
+from dataset_test_list import write_test_list
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -91,19 +92,22 @@ def main() -> None:
 
     for modality in MODALITIES:
         output_base = OUTPUT_ROOT / f"tomaproj_{modality}"
+        test_list, test_count = write_test_list(output_base)
         yaml_path = output_base / "data.yaml"
         # Ultralytics resolves relative YAML paths against its configured datasets
         # directory, so write a dynamically rooted absolute path for portability.
         dataset_path = output_base.resolve().as_posix()
         yaml_path.write_text(
-            f"path: {dataset_path}\n"
+            f'path: "{dataset_path}"\n'
             "train: images/train\n"
             "val: images/val\n"
+            'test: "test.txt"\n'
             "nc: 1\n"
             "names:\n"
             "  0: person\n",
             encoding="utf-8",
         )
+        print(f"  {modality}: {test_count} images in test list")
 
     print(f"Converted sessions from {SOURCE_ROOT}")
     for modality in MODALITIES:

@@ -1,6 +1,6 @@
-path: .
-train: configs/thermal_val.txt
-val: configs/thermal_val.txt
+path: "C:/Users/jzpan/Coding/eecs507/YOLO-Training-for-Event-Cameras-at-Night/datasets/yolo_jpg_dataset"
+train: "C:/Users/jzpan/Coding/eecs507/YOLO-Training-for-Event-Cameras-at-Night/configs/thermal_train.txt"
+val: "C:/Users/jzpan/Coding/eecs507/YOLO-Training-for-Event-Cameras-at-Night/configs/thermal_val.txt"
 nc: 1
 names:
   0: person

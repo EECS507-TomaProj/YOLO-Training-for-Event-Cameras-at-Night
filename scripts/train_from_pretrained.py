@@ -18,7 +18,7 @@ def main():
         device=0, # single gpu
         workers=8,
         cache="ram",
-        name="pretrained_" + timestamp + "_" + str(MODEL_PATH.name)[:-3] + "_ON_" + str(DATASET.parent),
+        name="pretrained_" + timestamp + "_" + str(MODEL_PATH.name)[:-3] + "_ON_" + str(DATASET.parent.name),
         exist_ok=True,
     )
 

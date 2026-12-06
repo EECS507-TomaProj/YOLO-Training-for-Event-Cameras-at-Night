@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import kagglehub
+from dataset_test_list import set_yaml_test, write_test_list
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -86,12 +87,15 @@ def main() -> None:
         count = convert_split(split_dir, split)
         print(f"Converted {count} FLIR thermal frames for {split}")
 
+    test_list, test_count = write_test_list(OUTPUT_ROOT)
     yaml_path = OUTPUT_ROOT / "data.yaml"
     yaml_path.write_text(
-        f"path: {OUTPUT_ROOT}\ntrain: images/train\nval: images/val\nnc: 1\nnames:\n  0: person\n",
+        f'path: "{OUTPUT_ROOT.resolve().as_posix()}"\n'
+        "train: images/train\nval: images/val\nnc: 1\nnames:\n  0: person\n",
         encoding="utf-8",
     )
-    print(f"YOLO train/val dataset ready at {OUTPUT_ROOT}")
+    set_yaml_test(yaml_path, test_list)
+    print(f"YOLO dataset ready at {OUTPUT_ROOT} ({test_count} images listed for test)")
 
 
 if __name__ == "__main__":

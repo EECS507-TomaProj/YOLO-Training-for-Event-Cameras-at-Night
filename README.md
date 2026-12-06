@@ -8,7 +8,7 @@
 
 Evan: Some usage of AI (mainly Gemini) was used here as I am still understanding how to train data properly. If any issues arise in my methods, please feel free to correct me.
 
-James: Used Codex.
+James: Used Codex for most scripting.
 
 ## Preface
 
@@ -44,7 +44,7 @@ pip install -r python_scripts/requirements.txt
 |------|----------|---|
 | Kaggle [`samdazel/teledyne-flir-adas-thermal-dataset-v2`](https://www.kaggle.com/datasets/samdazel/teledyne-flir-adas-thermal-dataset-v2)  | `setup_flir_adas.py` | |
 | [Huggingface `prophesee-ai/gen4-automotive-histos`](https://huggingface.co/datasets/prophesee-ai/gen4-automotive-histos) | `setup_event.py` | |
-| [Tomas' shared drive folder "Labeled Data"](https://drive.google.com/drive/u/0/folders/1y9bPPfOj5VZPSKxZStzcLZLWovullrKq) | `setup_tomaproj.py` | Needs manual download from the link, then extract into folder named tomaproj_labeled |
+| halloween data[Tomas' shared drive folder "Labeled Data"](https://drive.google.com/drive/u/0/folders/1y9bPPfOj5VZPSKxZStzcLZLWovullrKq) | `setup_tomaproj.py` | Needs manual download from the link, then extract into folder named tomaproj_labeled |
 | Self-labeled format or [Tomas' shared drive folder "Data_to_Label"](https://drive.google.com/drive/u/0/folders/1G72LEmLNAbJNl22bNCU49C95-f9fJH03) | `prepare_jpg_dataset.py` | Needs to be in folder named original_data |
 
 ### Personal dataset

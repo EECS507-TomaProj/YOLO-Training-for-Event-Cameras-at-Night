@@ -3,7 +3,9 @@ label_venv/
 __pycache__/
 *.py[cod]
 *$py.class
-*.gitkeep
+.gitkeep
+*.jpg
+*.png
 
 # Ignore all contents inside datasets/, original_data/, and runs/
 datasets/**
