@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import shutil
 from pathlib import Path
 from dataset_test_list import set_yaml_test, write_test_list
@@ -10,6 +11,8 @@ from dataset_test_list import set_yaml_test, write_test_list
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_ROOT = PROJECT_ROOT / "original_data"
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "datasets" / "yolo_jpg_dataset"
+DEFAULT_START_FRAME = 4000
+DEFAULT_END_FRAME = 8000
 IMAGE_DIRS = {
     "rgb": ("RGB_Data", "Labels_RGB"),
     "thermal": ("Thermal_Image_Data", "Labels_Thermal"),
@@ -100,12 +103,87 @@ def select_dates(
     return selected
 
 
+def extract_frame_number(path: Path) -> int | None:
+    """Extract the last integer in the filename stem (e.g., frame_004004.jpg -> 4004)."""
+    matches = re.findall(r"\d+", path.stem)
+    return int(matches[-1]) if matches else None
+
+
+def resolve_frame_range(args: argparse.Namespace) -> tuple[int | None, int | None, int]:
+    if args.all_frames:
+        return None, None, max(1, args.step)
+
+    start, end, step = args.start, args.end, max(1, args.step)
+    if start is None and end is None:
+        raw = input(
+            f"Enter frame range as start-end (Enter for {DEFAULT_START_FRAME}-{DEFAULT_END_FRAME}, or 'all'): "
+        ).strip().lower()
+        if raw == "all":
+            return None, None, step
+        if not raw:
+            return DEFAULT_START_FRAME, DEFAULT_END_FRAME, step
+        if "-" in raw:
+            left, right = raw.split("-", 1)
+            start = int(left.strip()) if left.strip() else DEFAULT_START_FRAME
+            end = int(right.strip()) if right.strip() else DEFAULT_END_FRAME
+        else:
+            raise ValueError(f"Invalid range '{raw}'. Use start-end (e.g., 4000-8000) or 'all'.")
+    else:
+        start = DEFAULT_START_FRAME if start is None else start
+        end = DEFAULT_END_FRAME if end is None else end
+
+    if start > end:
+        raise ValueError(f"Start frame ({start}) cannot be greater than end frame ({end}).")
+    return start, end, step
+
+
+def filter_images(
+    images: list[Path],
+    label_dir: Path | None,
+    start: int | None,
+    end: int | None,
+    step: int,
+    include_unlabeled: bool,
+) -> list[Path]:
+    filtered: list[Path] = []
+    for image_path in images:
+        frame_num = extract_frame_number(image_path)
+        if start is not None and end is not None:
+            if frame_num is None or not (start <= frame_num <= end):
+                continue
+            if step > 1 and (frame_num - start) % step != 0:
+                continue
+
+        if not include_unlabeled:
+            label_in = label_dir / f"{image_path.stem}.txt" if label_dir else None
+            if not (label_in and label_in.is_file()):
+                continue
+
+        filtered.append(image_path)
+    return filtered
+
+
 def split_images(images: list[Path]) -> tuple[list[Path], list[Path]]:
-    images = sorted(images, key=lambda path: path.name.lower())
+    images = sorted(
+        images,
+        key=lambda path: (
+            extract_frame_number(path) if extract_frame_number(path) is not None else -1,
+            path.name.lower(),
+        ),
+    )
     if len(images) <= 1:
         return images, []
     train_count = max(1, min(int(len(images) * TRAIN_FRACTION), len(images) - 1))
     return images[:train_count], images[train_count:]
+
+
+def clean_output_dir(output_dir: Path) -> None:
+    for subdir in ("images", "labels"):
+        target = output_dir / subdir
+        if target.is_dir():
+            shutil.rmtree(target)
+    for cache_file in output_dir.rglob("*.cache"):
+        cache_file.unlink()
 
 
 def convert_date(
@@ -113,22 +191,27 @@ def convert_date(
     roots: dict[str, tuple[Path | None, Path | None]],
     output_dir: Path,
     image_lists: dict[str, dict[str, list[Path]]],
+    start: int | None,
+    end: int | None,
+    step: int,
+    include_unlabeled: bool,
 ) -> None:
     found_modalities = []
     for modality, (image_root, label_root) in roots.items():
         source_dir = image_root / date if image_root else None
         if source_dir is None or not source_dir.is_dir():
             continue
-        images = sorted(
-            (path for path in source_dir.iterdir()
-             if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS),
-            key=lambda path: path.name.lower(),
-        )
+
+        all_images = [
+            path for path in source_dir.iterdir()
+            if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+        ]
+        label_dir = label_root / date if label_root else None
+        images = filter_images(all_images, label_dir, start, end, step, include_unlabeled)
         if not images:
             continue
-        found_modalities.append(modality)
 
-        label_dir = label_root / date if label_root else None
+        found_modalities.append(f"{modality} ({len(images)})")
         split_groups = split_images(images)
         for split, group in zip(("train", "val"), split_groups):
             for image_path in group:
@@ -149,7 +232,7 @@ def convert_date(
     if found_modalities:
         print(f"  {date}: converted {', '.join(found_modalities)}")
     else:
-        print(f"  {date}: no images found; skipped")
+        print(f"  {date}: no matching images found; skipped")
 
 
 def write_configs(
@@ -204,6 +287,20 @@ def main() -> None:
         "--dates", nargs="+", help="Date folder names or 1-based indices from the date list"
     )
     parser.add_argument("--out-dir", help=f"Output folder (default: {DEFAULT_OUTPUT_ROOT})")
+    parser.add_argument("--start", type=int, default=None, help=f"Start frame inclusive (default: {DEFAULT_START_FRAME})")
+    parser.add_argument("--end", type=int, default=None, help=f"End frame inclusive (default: {DEFAULT_END_FRAME})")
+    parser.add_argument("--step", type=int, default=1, help="Frame increment filter, e.g. 4 (default: 1)")
+    parser.add_argument("--all-frames", action="store_true", help="Disable frame-number range filtering")
+    parser.add_argument(
+        "--include-unlabeled",
+        action="store_true",
+        help="Include images without a matching .txt label file (writes empty background labels)",
+    )
+    parser.add_argument(
+        "--no-clean",
+        action="store_true",
+        help="Keep existing files in output images/ and labels/ instead of wiping them first",
+    )
     args = parser.parse_args()
 
     raw_root = args.data_root
@@ -216,7 +313,12 @@ def main() -> None:
             print(f"Warning: {IMAGE_DIRS[modality][0]} is missing; {modality} will be skipped.")
 
     dates = select_dates(available_dates(roots), args.dates)
+    start, end, step = resolve_frame_range(args)
     output_dir = resolve_output_dir(args.out_dir)
+
+    if not args.no_clean:
+        clean_output_dir(output_dir)
+
     for split in ("train", "val"):
         (output_dir / "images" / split).mkdir(parents=True, exist_ok=True)
         (output_dir / "labels" / split).mkdir(parents=True, exist_ok=True)
@@ -225,9 +327,15 @@ def main() -> None:
         modality: {"train": [], "val": []}
         for modality in IMAGE_DIRS
     }
-    print(f"\nInput data root: {data_root}\nOutput dataset: {output_dir}\nSelected dates:")
+    range_desc = f"{start}-{end} (step {step})" if start is not None else "all frames"
+    print(
+        f"\nInput data root: {data_root}\n"
+        f"Output dataset:  {output_dir}\n"
+        f"Frame filter:    {range_desc} | labeled_only={not args.include_unlabeled}\n"
+        "Selected dates:"
+    )
     for date in dates:
-        convert_date(date, roots, output_dir, image_lists)
+        convert_date(date, roots, output_dir, image_lists, start, end, step, args.include_unlabeled)
     write_configs(output_dir, image_lists)
     print("Dataset YAML and per-modality config files written.")
 

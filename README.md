@@ -42,9 +42,9 @@ pip install -r scripts/requirements.txt
 ### tldr dataset setup table
 | dataset | setup script | comments |
 |------|----------|---|
-| Kaggle [`samdazel/teledyne-flir-adas-thermal-dataset-v2`](https://www.kaggle.com/datasets/samdazel/teledyne-flir-adas-thermal-dataset-v2)  | `setup_flir_adas.py` | |
-| [Huggingface `prophesee-ai/gen4-automotive-histos`](https://huggingface.co/datasets/prophesee-ai/gen4-automotive-histos) | `setup_event.py` | |
-| halloween data[Tomas' shared drive folder "Labeled Data"](https://drive.google.com/drive/u/0/folders/1y9bPPfOj5VZPSKxZStzcLZLWovullrKq) | `setup_tomaproj.py` | Needs manual download from the link, then extract into folder named tomaproj_labeled |
+| Kaggle [FLIR ADAS](https://www.kaggle.com/datasets/samdazel/teledyne-flir-adas-thermal-dataset-v2)  | `setup_flir_adas.py` | |
+| DSEC Event Dataset [DSEC-Detection](https://dsec.ifi.uzh.ch/) | `setup_event.py` | |
+| halloween data [Tomas' shared drive folder "Labeled Data"](https://drive.google.com/drive/u/0/folders/1y9bPPfOj5VZPSKxZStzcLZLWovullrKq) | `setup_tomaproj.py` | Needs manual download from the link, then extract into folder named tomaproj_labeled |
 | Self-labeled format or [Tomas' shared drive folder "Data_to_Label"](https://drive.google.com/drive/u/0/folders/1G72LEmLNAbJNl22bNCU49C95-f9fJH03) | `prepare_jpg_dataset.py` | Needs to be in folder named original_data |
 
 ### Personal dataset
@@ -88,13 +88,25 @@ yolo_jpg_dataset/
 
 This is abstracted by ```prepare_jpg_dataset.py```, which will ask which folder to convert to YOLO-ready form. By default (if not specified) it pull from ```original_data```. Just run:
 ```
-python scripts/prepare_jpg_dataset.py [-h] [--data-root DATA_ROOT] [--dates DATES [DATES ...]] [--out-dir OUT_DIR]
+python scripts/prepare_jpg_dataset.py [-h] [--data-root DATA_ROOT] [--dates DATES [DATES ...]] [--out-dir OUT_DIR] [--start START] [--end END] [--step STEP] [--all-frames] [--include-unlabeled] [--no-clean]
 ```
 No argument flags entered will just have the program ask you for the directories instead. Change ```python``` to ```python3``` on Linux/MacOS if necessary.
 
 The resulting directory structure is saved in ```datasets/yolo_jpg_dataset``` by default.
 
 The script also creates per-modality YAML files & validation file pointers. They are stored within ```configs```.
+
+Examples:
+```
+# Interactive mode (prompts for data root, dates, and frame range with 4000-8000 default)
+python scripts/prepare_jpg_dataset.py
+
+# Convert frames 4000-8000 in increments of 4 (labeled frames only)
+python scripts/prepare_jpg_dataset.py --start 4000 --end 8000 --step 4
+
+# Convert all labeled frames without a range limit
+python scripts/prepare_jpg_dataset.py --all-frames
+```
 
 ### FLIR
 A FLIR pre-trained dataset is used that can be added into the results. Evidently, like the personal dataset, the Github has no files but has the directory listed in ```datasets/flir_adas_v2``` for you to download with the provided scripts.
@@ -121,11 +133,22 @@ Because `yolo26s.pt` is pretrained on standard RGB images (COCO), training on ev
 
 The model utilized is YOLOv26s. Below are the scripts, commands, and flag breakdowns used for each stage.
 
-### Stage 1: Pre-Train on DSEC Event Data
-To adapt the base `models/yolo26s.pt` weights to event frames, run `scripts/train_yolo26.py`:
+### Stage 1: Base Training / Pre-Training (RGB, Thermal, or Event)
+Run `scripts/train_yolo26.py` interactively to auto-select (or choose) a base model from `models/`, pick any dataset from `datasets/` or `configs/`, and enter optional YOLO parameter overrides:
 ```
-python scripts/train_yolo26.py dsec_event_dataset
+python scripts/train_yolo26.py
 ```
+Or pass the target dataset and any YOLO `key=value` overrides directly via CLI:
+- RGB dataset (keeps default color/HSV augmentations):
+```
+python scripts/train_yolo26.py <RGB_DATASET> epochs=100 patience=50
+```
+- Thermal or Event dataset (add `--preserve-color` to set hsv_`h=0.0 hsv_s=0.0` so thermal intensity or event polarity colors aren't distorted):
+```
+python scripts/train_yolo26.py tomaproj_thermal --preserve-color epochs=100
+python scripts/train_yolo26.py dsec_event_dataset --preserve-color epochs=100
+```
+
 Or run the equivalent:
 ```
 yolo detect train data=datasets/dsec_event_dataset/data.yaml model=models/yolo26s.pt epochs=100 imgsz=640 batch=0.80 device=0 workers=0 cache=ram hsv_h=0.0 hsv_s=0.0 project=runs/detect name=event-pretrain exist_ok=True
@@ -133,11 +156,15 @@ yolo detect train data=datasets/dsec_event_dataset/data.yaml model=models/yolo26
 Note: `hsv_h=0.0` and `hsv_s=0.0` disable hue and saturation augmentations so event polarity colors/grayscale intensities are preserved.
 
 ### Stage 2: Fine-Tune on Your Custom Dataset
-Once Stage 1 finishes, pass its `best.pt` weights into `scripts/train_from_pretrained.py` to fine-tune on your own collected data:
+Once Stage 1 finishes, run `scripts/train_from_pretrained.py` interactively to pick any checkpoint from `runs/detect/` or `models/`, select your target dataset from `datasets/` or `configs/`, and enter optional YOLO parameter overrides:
 ```
-python scripts/train_from_pretrained.py runs/detect/<STAGE_1_RUN>/weights/best.pt tomaproj_events
+python scripts/train_from_pretrained.py
 ```
-Or run the equivalent CLI command directly (using `datasets/yolo_jpg_dataset/data.yaml` or `datasets/tomaproj_events/data.yaml`):
+Or pass the checkpoint, target dataset, and any YOLO `key=value` overrides directly via CLI:
+```
+python scripts/train_from_pretrained.py runs/detect/<STAGE_1_RUN>/weights/best.pt tomaproj_events --preserve-color epochs=100
+```
+Or run the equivalent Ultralytics CLI command directly (using `datasets/yolo_jpg_dataset/data.yaml` or `datasets/tomaproj_events/data.yaml`):
 ```
 yolo detect train data=datasets/yolo_jpg_dataset/data.yaml model=runs/detect/event-pretrain/weights/best.pt epochs=100 imgsz=640 batch=0.80 device=0 workers=0 cache=ram hsv_h=0.0 hsv_s=0.0 project=runs/detect name=v2-train exist_ok=True
 ```
@@ -157,24 +184,23 @@ Flag Breakdown:
 - `exist_ok=True` allows YOLO to overwrite/reuse an existing trained folder with the same name. If False, YOLO increments the folder name (e.g., v2-train2).
 
 ### Validation & Testing
-Once training completes, evaluate the model against your held-out `val` split (avoid evaluating on `train` splits after fine-tuning to prevent data leakage):
-```
-yolo detect val model=runs/detect/v2-train/weights/best.pt data=datasets/yolo_jpg_dataset/data.yaml split=val device=0 workers=0 project=runs/detect name=v2-val exist_ok=True
-```
-Flag Breakdown:
-- `yolo detect val` runs validation mode: a single pass over the held-out dataset to compute precision, recall, mAP50, mAP50-95, and the confusion matrix.
-- `model=runs/detect/v2-train/weights/best.pt` specifies the checkpoint to evaluate.
-- `data=datasets/yolo_jpg_dataset/data.yaml` points to the dataset YAML containing the val split.
-- `split=val` explicitly evaluates only on the validation split.
-All remaining flags match the training breakdown above.
+### Validation & Testing
+Once training completes, evaluate the model against your held-out `val` or `test` split (avoid evaluating on `train` splits after fine-tuning to prevent data leakage).
 
-To validate per modality (`thermal`, `event`, or `rgb`):
+Run `scripts/evaluate_model.py` interactively to choose `val` or `predict`, pick any checkpoint from `runs/detect/` or `models/`, select a dataset/modality config or image folder, and optionally override YOLO parameters:
 ```
-yolo detect val model=runs/detect/v2-train/weights/best.pt data=configs/thermal.yaml split=val device=0 workers=0 project=runs/detect name=v2-thermal-val exist_ok=True
+python scripts/evaluate_model.py
 ```
-- `data=configs/thermal.yaml` specifies the modality config to validate against (swap with `configs/event.yaml` or `configs/rgb.yaml` as needed).
-
-To run visual inference and save annotated bounding-box images on a folder of raw pictures:
+Or pass arguments directly via CLI:
+- Full dataset validation (computes precision, recall, mAP50, mAP50-95, confusion matrix, and packages plots into a PDF):
 ```
-yolo detect predict model=runs/detect/v2-train/weights/best.pt source=datasets/tomaproj_events/images/val imgsz=640 conf=0.25 device=0 save=True project=runs/detect name=v2-pred-event exist_ok=True
+python scripts/evaluate_model.py --mode val --model runs/detect/<YOUR_MODEL>/weights/best.pt --data datasets/yolo_jpg_dataset/data.yaml --split val --name v2-val --exist-ok
+```
+Per-modality validation (swap `configs/thermal.yam`l with `configs/event.yaml` or `configs/rgb.yaml` as needed):
+```
+python scripts/evaluate_model.py --mode val --model runs/detect/<YOUR_MODEL>/weights/best.pt --data configs/thermal.yaml --split val --name v2-thermal-val --exist-ok
+```
+Visual inference (saves annotated bounding-box images on a folder of raw pictures):
+```
+python scripts/evaluate_model.py --mode predict --model runs/detect/<YOUR_MODEL>/weights/best.pt --source datasets/tomaproj_events/images/val --conf 0.25 --name v2-pred-event --exist-ok
 ```
