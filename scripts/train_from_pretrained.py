@@ -158,7 +158,7 @@ def main():
     parser.add_argument("--imgsz", type=int, default=640, help="Image size (default: 640)")
     parser.add_argument("--batch", type=float, default=0.80, help="Batch size or GPU VRAM fraction (default: 0.80)")
     parser.add_argument("--device", default="0", help="CUDA device index or 'cpu' (default: 0)")
-    parser.add_argument("--workers", type=int, default=0, help="DataLoader workers (default: 0 for Windows)")
+    parser.add_argument("--workers", type=int, default=8, help="DataLoader workers (default: 0 for Windows)")
     parser.add_argument("--cache", default="ram", help="Cache mode: ram, disk, or False (default: ram)")
     parser.add_argument("--name", default=None, help="Custom run folder name inside runs/detect/")
     parser.add_argument(

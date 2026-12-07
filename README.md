@@ -17,12 +17,15 @@ This is my (very poor) attempt to train data for detecting people in night condi
 ## Preliminaries
 
 ### Python
+
 Note all Python scripts are run in the repo's root directory.
 
 A Python venv ```label_venv``` has been provided in the repo for my convenience. If you wish to make your own venv with the same name, just run the following:
 ```
 python -m venv label_venv
 ```
+**Some scripts require packages that only exist in `Python 3.12`. Setup the venv with `py -3.12 -m venv label_venv`.**
+
 You can then activate it by either Windows:
 ```
 label_venv/Scripts/activate
