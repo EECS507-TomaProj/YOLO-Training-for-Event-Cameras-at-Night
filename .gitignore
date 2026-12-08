@@ -29,3 +29,4 @@ tomaproj_labeled/
 # Optional: ignore large model checkpoints (.pt) while keeping the models/ folder
 models/*.pt
 !models/.gitkeep
+Thermal_Event_Project.pptx
